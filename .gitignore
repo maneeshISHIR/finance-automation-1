@@ -1,0 +1,34 @@
+# Env and venv — keep repo portable; secrets and local deps stay local
+.env
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+*.swp
+*~
+
+# MSAL delegated token cache (device_code); do not commit
+.cache/
+
+# Generated AI analyst reports (may contain sensitive figures)
+reports/
+
+# Local outputs (optional)
+*.log
+.pytest_cache/
+.coverage
+htmlcov/
+*.sql
+

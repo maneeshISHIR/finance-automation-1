@@ -1,0 +1,57 @@
+# One Postgres container, two databases: "superset" (Superset metadata) and "finance" (invoice data).
+# ETL loads into finance; Superset connects to this same Postgres (superset DB for metadata, finance DB added as connection for charts).
+# Run from project root: docker compose -f docker/docker-compose.superset.yml --env-file .env up -d
+#
+# Timezone: set TZ in .env (IANA name). Uses Asia/Kolkata so Postgres accepts the zone
+# (avoids legacy Asia/Calcutta / JDBC mismatch with DBeaver). Restart after changing.
+
+services:
+  db:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+      PGTZ: ${TZ:-Asia/Kolkata}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: ${POSTGRES_DB:-superset}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-db:/docker-entrypoint-initdb.d
+      - ../db/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-superset}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  superset:
+    image: apache/superset:3.0.4
+    container_name: superset_app
+    environment:
+      TZ: ${TZ:-Asia/Kolkata}
+      SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:-poc-change-me}
+      SUPERSET_METADATA_DB_URI: postgresql+psycopg2://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/superset
+      SUPERSET_LOAD_EXAMPLES: "no"
+    ports:
+      - "8088:8088"
+    volumes:
+      - ./superset/superset_config.py:/app/pythonpath/superset_config.py
+      - superset_home:/app/superset_home
+    command: >
+      bash -c "
+        superset db upgrade &&
+        superset init &&
+        superset fab create-admin --username admin --firstname Admin --lastname User --email admin@localhost --password admin 2>/dev/null || true &&
+        /usr/bin/run-server.sh
+      "
+    depends_on:
+      db: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  superset_home:

@@ -1,0 +1,24 @@
+# ETL
+pandas==3.0.1
+openpyxl==3.1.5
+
+# Supabase client
+supabase==2.28.2
+postgrest==2.28.2
+realtime==2.28.2
+storage3==2.28.2
+
+# Database (direct Postgres connection for RAG)
+psycopg2-binary==2.9.11
+
+# RAG / NL query
+openai==2.29.0
+
+# Utilities
+python-dotenv==1.2.2
+tabulate==0.10.0
+httpx==0.28.1
+anyio==4.12.1
+
+# Optional: Microsoft Graph device-code login (no admin consent for app-only)
+msal==1.31.1
